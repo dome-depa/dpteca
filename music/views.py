@@ -124,18 +124,64 @@ def ascolta_brano(request, pk):
     return redirect(url)
 
 
+def _file_under_root(root, relative):
+    """Restituisce un file solo se resta dentro root, senza path traversal."""
+    if not root:
+        return ""
+    root_real = os.path.realpath(root)
+    candidate = os.path.realpath(os.path.join(root_real, relative.lstrip("/")))
+    if candidate != root_real and not candidate.startswith(root_real + os.sep):
+        return ""
+    if os.path.isfile(candidate):
+        return candidate
+    return ""
+
+
 def _link_callback(uri, rel):
     """
     Converte URL static/media in percorsi file assoluti per xhtml2pdf.
+    Rifiuta URI esterne, file:// e percorsi fuori da MEDIA_ROOT/STATIC_ROOT.
     """
-    if uri.startswith(settings.MEDIA_URL):
-        path = os.path.join(settings.MEDIA_ROOT, uri.replace(settings.MEDIA_URL, ""))
-    elif uri.startswith(settings.STATIC_URL):
-        static_root = getattr(settings, "STATIC_ROOT", None) or os.path.join(settings.BASE_DIR, "static")
-        path = os.path.join(static_root, uri.replace(settings.STATIC_URL, ""))
-    else:
-        return uri
-    return path
+    from urllib.parse import unquote, urlparse
+
+    parsed = urlparse(uri)
+    if parsed.scheme in ("http", "https", "file", "ftp", "data"):
+        return ""
+    path = unquote(parsed.path or uri)
+    if path.startswith(settings.MEDIA_URL):
+        relative = path[len(settings.MEDIA_URL):]
+        return _file_under_root(settings.MEDIA_ROOT, relative)
+    if path.startswith(settings.STATIC_URL):
+        static_root = getattr(settings, "STATIC_ROOT", None) or os.path.join(
+            settings.BASE_DIR, "static"
+        )
+        relative = path[len(settings.STATIC_URL):]
+        return _file_under_root(static_root, relative)
+    return ""
+
+
+def _pdf_resource_policy():
+    """
+    Limita xhtml2pdf ai file locali di media e static.
+    Le copertine stanno in MEDIA_ROOT, fuori dalla cartella del progetto.
+    """
+    from pathlib import Path
+
+    from xhtml2pdf.config.resources import ResourceAccessPolicy
+
+    media_root = Path(settings.MEDIA_ROOT).resolve()
+    static_root = Path(
+        getattr(settings, "STATIC_ROOT", None) or (settings.BASE_DIR / "static")
+    ).resolve()
+    return ResourceAccessPolicy.server(
+        base_dir=Path(settings.BASE_DIR).resolve(),
+        extra_roots=(media_root, static_root),
+        allow_remote=False,
+        max_resources=500,
+        max_document_bytes=20 * 1024 * 1024,
+        max_total_bytes=200 * 1024 * 1024,
+        max_render_seconds=120,
+    )
 
 
 def report_artisti_pdf(request):
@@ -190,7 +236,13 @@ def report_artisti_pdf(request):
     )
     response = HttpResponse(content_type="application/pdf")
     response["Content-Disposition"] = 'inline; filename="artisti_albums.pdf"'
-    pisa_status = pisa.CreatePDF(html, dest=response, link_callback=_link_callback, encoding="utf-8")
+    pisa_status = pisa.CreatePDF(
+        html,
+        dest=response,
+        link_callback=_link_callback,
+        encoding="utf-8",
+        resource_policy=_pdf_resource_policy(),
+    )
     if pisa_status.err:
         return HttpResponse("Errore nella generazione del PDF", status=500)
     return response
