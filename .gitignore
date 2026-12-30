@@ -61,4 +61,8 @@ credentials.json
 *.pem
 token.txt
 Token github/
+data_export.json
 
+
+# Runtime logs
+logs/

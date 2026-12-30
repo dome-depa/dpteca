@@ -13,6 +13,8 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 from pathlib import Path
 import os
 
+from django.core.exceptions import ImproperlyConfigured
+
 try:
     from dotenv import load_dotenv
 except ImportError:
@@ -28,11 +30,21 @@ if load_dotenv:
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.1/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-mme1z!4bu$%hk++z)32t*img87k_f)p#@l@!c4znhi$w^t^@z)')
-
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get('DEBUG', 'True') == 'True'
+DEBUG = os.environ.get('DEBUG', 'False') == 'True'
+
+# SECURITY WARNING: keep the secret key used in production secret!
+SECRET_KEY = (os.environ.get('SECRET_KEY') or '').strip()
+if not SECRET_KEY:
+    raise ImproperlyConfigured(
+        'SECRET_KEY mancante: impostala in .env o nelle variabili di ambiente.'
+    )
+if not DEBUG and (
+    SECRET_KEY.startswith('django-insecure-') or len(SECRET_KEY) < 50
+):
+    raise ImproperlyConfigured(
+        'SECRET_KEY non valida per la produzione: usa una chiave lunga e casuale.'
+    )
 
 # ALLOWED_HOSTS: supporta sia locale che produzione
 allowed_hosts_str = os.environ.get(
@@ -177,3 +189,24 @@ MUSICBRAINZ_USER_AGENT = os.environ.get(
 
 # Chiave YouTube Data API v3 (opzionale): senza chiave si usa la pagina di ricerca.
 YOUTUBE_API_KEY = os.environ.get('YOUTUBE_API_KEY', '')
+
+# Dietro Apache reverse proxy (HTTPS → Gunicorn)
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+USE_X_FORWARDED_HOST = True
+
+csrf_origins_str = os.environ.get(
+    'CSRF_TRUSTED_ORIGINS',
+    'https://dpteca.casanausicaa.it,https://casanausicaa.it',
+)
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip() for origin in csrf_origins_str.split(',') if origin.strip()
+]
+
+if not DEBUG:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SESSION_COOKIE_HTTPONLY = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_REFERRER_POLICY = 'same-origin'
+    SECURE_HSTS_SECONDS = 31536000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True

@@ -70,11 +70,11 @@ if [[ ! -x "$PYTHON" ]]; then
 fi
 
 if [[ ! -f "$ROOT/.env" ]]; then
-    echo "⚠️  Manca .env — copialo da .env.example e compila DB_PASSWORD / YOUTUBE_API_KEY"
+    echo "Errore: manca .env — copialo da .env.example e compila SECRET_KEY, DEBUG=False e DB_PASSWORD." >&2
     if [[ -f "$ROOT/.env.example" ]]; then
-        echo "   cp .env.example .env"
+        echo "   cp .env.example .env && chmod 600 .env" >&2
     fi
-    echo ""
+    exit 1
 fi
 
 echo "🔎 Django check..."
