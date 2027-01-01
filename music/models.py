@@ -68,9 +68,11 @@ class Album(models.Model):
 
 class Brano(models.Model):
     ASCOLTO_FONTE_BANDCAMP = "bandcamp"
+    ASCOLTO_FONTE_ARCHIVE = "archive"
     ASCOLTO_FONTE_YOUTUBE = "youtube"
     ASCOLTO_FONTE_CHOICES = [
         (ASCOLTO_FONTE_BANDCAMP, "Bandcamp"),
+        (ASCOLTO_FONTE_ARCHIVE, "Internet Archive"),
         (ASCOLTO_FONTE_YOUTUBE, "YouTube"),
     ]
 

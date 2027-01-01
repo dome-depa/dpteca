@@ -24,6 +24,7 @@ class ReleaseCandidate:
     label: str
     track_count: int
     medium_count: int
+    source: str = "musicbrainz"
 
 
 @dataclass(frozen=True)

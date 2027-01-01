@@ -190,6 +190,9 @@ MUSICBRAINZ_USER_AGENT = os.environ.get(
 # Chiave YouTube Data API v3 (opzionale): senza chiave si usa la pagina di ricerca.
 YOUTUBE_API_KEY = os.environ.get('YOUTUBE_API_KEY', '')
 
+# Token Discogs (opzionale): usato come piano di riserva per l'import dei brani.
+DISCOGS_TOKEN = os.environ.get('DISCOGS_TOKEN', '')
+
 # Dietro Apache reverse proxy (HTTPS → Gunicorn)
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 USE_X_FORWARDED_HOST = True

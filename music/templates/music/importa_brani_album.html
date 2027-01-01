@@ -14,7 +14,7 @@
     <div class="col-12 col-xl-10">
         <div class="card my-3">
             <div class="card-header">
-                <h3 class="mb-0">Importa brani da MusicBrainz</h3>
+                <h3 class="mb-0">Importa brani da internet</h3>
             </div>
             <div class="card-body">
                 <p class="mb-1"><strong>Album:</strong> {{ album.titolo_album }}</p>
@@ -29,8 +29,14 @@
                     </div>
                 {% endif %}
 
+                {% if catalog_notice %}
+                    <div class="alert alert-info">{{ catalog_notice }}</div>
+                {% endif %}
                 {% if api_error %}
                     <div class="alert alert-danger">{{ api_error }}</div>
+                {% endif %}
+                {% if catalog_source %}
+                    <p class="mb-3 text-muted">Fonte: <strong>{{ catalog_source }}</strong></p>
                 {% endif %}
 
                 {% if not release_mbid %}
@@ -68,7 +74,7 @@
                             </table>
                         </div>
                     {% elif not api_error %}
-                        <p class="text-muted">Nessuna release trovata su MusicBrainz per questo album.</p>
+                        <p class="text-muted">Nessuna release trovata per questo album.</p>
                     {% endif %}
                 {% else %}
                     {% if selected_release %}

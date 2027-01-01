@@ -16,8 +16,9 @@ from django.db.models import Prefetch, Case, When, IntegerField
 from .mixins import StaffMixing
 from .models import Artista, Album, Brano, AlbumDesiderato
 from .services.brani_import import import_tracks_for_album
-from .services.musicbrainz import (
-    MusicBrainzError,
+from .services.catalog import (
+    CatalogError,
+    SOURCE_LABELS,
     get_release_tracks,
     search_releases,
 )
@@ -260,7 +261,7 @@ def importa_brani_album(request, pk):
         update_existing = request.POST.get("update_existing") == "on"
         try:
             tracks = get_release_tracks(release_mbid)
-        except MusicBrainzError as exc:
+        except CatalogError as exc:
             messages.error(request, str(exc))
             return redirect("importa_brani_album", pk=album.pk)
 
@@ -285,20 +286,27 @@ def importa_brani_album(request, pk):
     tracks = []
     selected_release = None
     api_error = None
+    catalog_notice = None
+    catalog_source = None
 
     try:
-        releases = search_releases(
+        search_result = search_releases(
             artista.nome_artista,
             album.titolo_album,
             release_date,
         )
+        releases = search_result.releases
+        catalog_notice = search_result.notice
+        catalog_source = search_result.source
+        if search_result.error:
+            api_error = search_result.error
         if release_mbid:
             tracks = get_release_tracks(release_mbid)
             selected_release = next(
                 (candidate for candidate in releases if candidate.mbid == release_mbid),
                 None,
             )
-    except MusicBrainzError as exc:
+    except CatalogError as exc:
         api_error = str(exc)
 
     existing_titles = {
@@ -314,6 +322,8 @@ def importa_brani_album(request, pk):
         "selected_release": selected_release,
         "release_mbid": release_mbid,
         "api_error": api_error,
+        "catalog_notice": catalog_notice,
+        "catalog_source": SOURCE_LABELS.get(catalog_source, catalog_source),
         "existing_titles": existing_titles,
         "existing_count": album.brani.count(),
     }
