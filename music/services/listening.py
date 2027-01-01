@@ -6,14 +6,7 @@ from django.conf import settings
 
 from music.models import Brano
 
-ARCHIVE_SEARCH_URL = "https://archive.org/advancedsearch.php"
 REQUEST_TIMEOUT = 15
-AUDIO_MEDIATYPES = {"audio", "etree", "sound"}
-CACHEABLE_SOURCES = {
-    Brano.ASCOLTO_FONTE_BANDCAMP,
-    Brano.ASCOLTO_FONTE_ARCHIVE,
-    Brano.ASCOLTO_FONTE_YOUTUBE,
-}
 
 
 def _user_agent() -> str:
@@ -26,20 +19,6 @@ def _user_agent() -> str:
 
 def _youtube_api_key() -> str:
     return (getattr(settings, "YOUTUBE_API_KEY", None) or "").strip()
-
-
-def _normalize(text: str) -> str:
-    return " ".join((text or "").lower().split())
-
-
-def _doc_text(value) -> str:
-    if isinstance(value, list):
-        return " ".join(str(item) for item in value if item)
-    return str(value or "")
-
-
-def _archive_quote(value: str) -> str:
-    return (value or "").replace('"', " ").strip()
 
 
 def find_bandcamp_url(artist: str, album: str, track: str) -> Optional[str]:
@@ -66,90 +45,6 @@ def find_bandcamp_url(artist: str, album: str, track: str) -> Optional[str]:
         if result.get("itemtype") == "t" and result.get("url"):
             return result["url"]
     return None
-
-
-def _score_archive_doc(doc: dict, artist: str, track: str, album: str) -> int:
-    title = _normalize(_doc_text(doc.get("title")))
-    creator = _normalize(_doc_text(doc.get("creator")))
-    artist_norm = _normalize(artist)
-    track_norm = _normalize(track)
-    album_norm = _normalize(album)
-    score = 0
-    if artist_norm and (artist_norm in creator or artist_norm in title):
-        score += 3
-    if track_norm and track_norm in title:
-        score += 4
-    if album_norm and album_norm in title:
-        score += 2
-    return score
-
-
-def _archive_doc_is_relevant(doc: dict, artist: str, track: str, album: str) -> bool:
-    title = _normalize(_doc_text(doc.get("title")))
-    creator = _normalize(_doc_text(doc.get("creator")))
-    artist_norm = _normalize(artist)
-    track_norm = _normalize(track)
-    album_norm = _normalize(album)
-    artist_match = bool(artist_norm) and (artist_norm in creator or artist_norm in title)
-    track_match = bool(track_norm) and track_norm in title
-    album_match = bool(album_norm) and album_norm in title
-    return artist_match and (track_match or album_match)
-
-
-def _archive_search(query: str, rows: int = 15) -> list[dict]:
-    response = requests.get(
-        ARCHIVE_SEARCH_URL,
-        params={
-            "q": query,
-            "fl[]": ["identifier", "title", "mediatype", "creator"],
-            "rows": rows,
-            "output": "json",
-        },
-        headers={"User-Agent": _user_agent(), "Accept": "application/json"},
-        timeout=REQUEST_TIMEOUT,
-    )
-    response.raise_for_status()
-    payload = response.json()
-    return payload.get("response", {}).get("docs") or []
-
-
-def find_internet_archive_url(artist: str, album: str, track: str) -> Optional[str]:
-    artist_q = _archive_quote(artist)
-    album_q = _archive_quote(album)
-    track_q = _archive_quote(track)
-    queries = [
-        f'creator:"{artist_q}" AND title:"{track_q}" AND mediatype:(audio OR etree)',
-        f'creator:"{artist_q}" AND title:"{album_q}" AND mediatype:(audio OR etree)',
-        (
-            f'creator:"{artist_q}" AND mediatype:(audio OR etree) '
-            f'AND (title:"{track_q}" OR description:"{track_q}")'
-        ),
-    ]
-
-    best_doc = None
-    best_score = 0
-    try:
-        for query in queries:
-            docs = _archive_search(query)
-            for doc in docs:
-                if (doc.get("mediatype") or "").lower() not in AUDIO_MEDIATYPES:
-                    continue
-                if not doc.get("identifier"):
-                    continue
-                if not _archive_doc_is_relevant(doc, artist, track, album):
-                    continue
-                score = _score_archive_doc(doc, artist, track, album)
-                if score > best_score:
-                    best_doc = doc
-                    best_score = score
-            if best_score >= 7:
-                break
-    except (requests.RequestException, ValueError):
-        return None
-
-    if not best_doc:
-        return None
-    return f"https://archive.org/details/{best_doc['identifier']}"
 
 
 def youtube_search_url(artist: str, album: str, track: str) -> str:
@@ -198,12 +93,10 @@ def find_youtube_watch_url(artist: str, album: str, track: str) -> Optional[str]
 
 
 def is_cacheable_listen_url(url: str, source: str) -> bool:
-    if not url or source not in CACHEABLE_SOURCES:
+    if not url:
         return False
     if source == Brano.ASCOLTO_FONTE_BANDCAMP:
         return "bandcamp.com" in url
-    if source == Brano.ASCOLTO_FONTE_ARCHIVE:
-        return "archive.org/" in url
     if source == Brano.ASCOLTO_FONTE_YOUTUBE:
         return "youtube.com/watch" in url or "youtu.be/" in url
     return False
@@ -226,14 +119,14 @@ def resolve_listen_url(
 ) -> tuple[str, str, bool]:
     """
     Restituisce (url, fonte, from_cache).
-    Ordine: cache Bandcamp/Archive → Bandcamp → Internet Archive → YouTube.
-    La cache YouTube viene ricalcolata, così Archive può subentrare.
+    Ordine: cache Bandcamp/YouTube → Bandcamp → YouTube watch (API) → YouTube search.
+    La cache Internet Archive viene ignorata: quella fonte apre l'album, non il brano.
     """
     cached_source = brano.ascolto_fonte
     if (
         not refresh
         and brano.ascolto_url
-        and cached_source in {Brano.ASCOLTO_FONTE_BANDCAMP, Brano.ASCOLTO_FONTE_ARCHIVE}
+        and cached_source in {Brano.ASCOLTO_FONTE_BANDCAMP, Brano.ASCOLTO_FONTE_YOUTUBE}
     ):
         return brano.ascolto_url, cached_source, True
 
@@ -247,11 +140,6 @@ def resolve_listen_url(
     if bandcamp_url:
         cache_listen_url(brano, bandcamp_url, Brano.ASCOLTO_FONTE_BANDCAMP)
         return bandcamp_url, Brano.ASCOLTO_FONTE_BANDCAMP, False
-
-    archive_url = find_internet_archive_url(artist_name, album_title, track_title)
-    if archive_url:
-        cache_listen_url(brano, archive_url, Brano.ASCOLTO_FONTE_ARCHIVE)
-        return archive_url, Brano.ASCOLTO_FONTE_ARCHIVE, False
 
     youtube_watch = find_youtube_watch_url(artist_name, album_title, track_title)
     if youtube_watch:
