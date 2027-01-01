@@ -42,9 +42,9 @@
     ErrorLog ${APACHE_LOG_DIR}/dpteca_casanausicaa_error.log
     CustomLog ${APACHE_LOG_DIR}/dpteca_casanausicaa_access.log combined
 </VirtualHost>
-
 # Configurazione SSL (verrà aggiunta automaticamente da certbot)
 # <VirtualHost *:443>
 #     ServerName dpteca.casanausicaa.it
 #     ...
 # </VirtualHost>
+
