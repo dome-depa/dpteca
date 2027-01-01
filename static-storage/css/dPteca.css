@@ -1,3 +1,315 @@
+html {
+    overflow-x: clip;
+}
+
 body {
     font-family: 'Slabo 27px', serif;
+    overflow-x: clip;
+}
+
+img,
+video,
+svg {
+    max-width: 100%;
+    height: auto;
+}
+
+.navbar-brand-logo {
+    width: 40px;
+    height: 40px;
+    border-radius: 6px;
+    object-fit: cover;
+    box-shadow: 0 0 0 1px rgba(212, 163, 92, 0.35);
+}
+
+.navbar-brand-text {
+    font-family: "Fraunces", serif;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+.navbar-search {
+    max-width: 100%;
+}
+
+.navbar-search .form-control {
+    min-width: 0;
+}
+
+.breadcrumb {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+}
+
+.card,
+.table {
+    max-width: 100%;
+}
+
+.btn-group,
+.d-flex.gap-2,
+.home-hero__actions {
+    max-width: 100%;
+}
+
+.album-desiderato-cover {
+    width: 7rem;
+    max-width: 30vw;
+}
+
+/* ========== Home hero: libreria + giradischi ========== */
+:root {
+    --dp-ink: #15110e;
+    --dp-amber: #d4a35c;
+    --dp-cream: #f3e6d4;
+    --dp-wood: #3a2a1d;
+}
+
+.home-hero {
+    position: relative;
+    min-height: calc(100svh - 72px);
+    display: flex;
+    align-items: stretch;
+    overflow: hidden;
+    color: var(--dp-cream);
+    background: var(--dp-ink);
+    margin: 0;
+    width: 100%;
+    perspective: 1400px;
+}
+
+.home-hero__library {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    transform: scale(1.04);
+    animation: home-library-drift 28s ease-in-out infinite alternate;
+}
+
+.home-hero__library::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(105deg, rgba(12, 9, 7, 0.58) 0%, rgba(12, 9, 7, 0.2) 46%, rgba(12, 9, 7, 0.08) 100%),
+        linear-gradient(180deg, rgba(12, 9, 7, 0.1) 0%, rgba(12, 9, 7, 0.28) 62%, rgba(12, 9, 7, 0.48) 100%);
+    pointer-events: none;
+}
+
+.home-hero__library-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+}
+
+.home-hero__stage {
+    position: relative;
+    z-index: 2;
+    width: min(1180px, calc(100% - 2rem));
+    margin: 0 auto;
+    padding: 1.75rem 0 0;
+    min-height: calc(100svh - 72px);
+}
+
+.home-hero__copy {
+    position: relative;
+    z-index: 3;
+    max-width: 36rem;
+}
+
+.home-hero__deck {
+    position: absolute;
+    right: max(0.5rem, 3vw);
+    bottom: 0.4rem;
+    z-index: 2;
+    width: min(52vw, 560px);
+    transform-style: preserve-3d;
+    pointer-events: none;
+}
+
+.home-hero__brand {
+    margin: 0 0 0.85rem;
+    font-family: "Fraunces", serif;
+    font-size: clamp(2.8rem, 7vw, 5.2rem);
+    font-weight: 600;
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+    color: #fff8ee;
+    text-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+}
+
+.home-hero__title {
+    margin: 0 0 0.75rem;
+    font-family: "Syne", sans-serif;
+    font-size: clamp(1.35rem, 2.6vw, 1.9rem);
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.home-hero__lead {
+    margin: 0 0 1.5rem;
+    max-width: 28rem;
+    font-family: "Syne", sans-serif;
+    font-size: 1.02rem;
+    line-height: 1.55;
+    color: rgba(243, 230, 212, 0.88);
+}
+
+.home-hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.home-hero__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.7rem 1.2rem;
+    border-radius: 999px;
+    font-family: "Syne", sans-serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+
+.home-hero__btn:hover {
+    transform: translateY(-1px);
+}
+
+.home-hero__btn--primary {
+    background: var(--dp-amber);
+    color: var(--dp-ink);
+}
+
+.home-hero__btn--primary:hover {
+    background: #e2b575;
+    color: var(--dp-ink);
+}
+
+.home-hero__btn--ghost {
+    background: rgba(255, 248, 238, 0.08);
+    color: var(--dp-cream);
+    border: 1px solid rgba(243, 230, 212, 0.35);
+}
+
+.home-hero__btn--ghost:hover {
+    background: rgba(255, 248, 238, 0.16);
+    color: #fff;
+}
+
+.turntable-3d {
+    position: relative;
+    transform-origin: 70% 100%;
+    transform: perspective(1000px) rotateX(10deg) rotateY(-14deg) translateZ(28px);
+    animation: turntable-3d-float 8s ease-in-out infinite alternate;
+    filter: drop-shadow(0 26px 30px rgba(0, 0, 0, 0.58));
+}
+
+.turntable-3d__img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+@keyframes home-library-drift {
+    from { transform: scale(1.04) translate3d(0, 0, 0); }
+    to { transform: scale(1.08) translate3d(-1.2%, -0.8%, 0); }
+}
+
+@keyframes turntable-3d-float {
+    from {
+        transform: perspective(1000px) rotateX(10deg) rotateY(-14deg) translate3d(0, 6px, 28px);
+    }
+    to {
+        transform: perspective(1000px) rotateX(8deg) rotateY(-10deg) translate3d(0, 0, 40px);
+    }
+}
+
+@media (max-width: 991.98px) {
+    .navbar-search {
+        width: 100%;
+        order: 1;
+    }
+
+    .navbar-collapse {
+        padding-bottom: 0.75rem;
+    }
+}
+
+@media (max-width: 900px) {
+    .home-hero {
+        min-height: calc(100svh - 70px);
+    }
+
+    .home-hero__stage {
+        width: min(1180px, calc(100% - 1.25rem));
+        padding-top: 1.1rem;
+        min-height: calc(100svh - 70px);
+    }
+
+    .home-hero__copy {
+        max-width: 100%;
+        padding-right: 0.25rem;
+    }
+
+    .home-hero__deck {
+        right: 50%;
+        transform: translateX(50%);
+        width: min(78vw, 420px);
+        bottom: 0.2rem;
+    }
+
+    .home-hero__brand {
+        font-size: clamp(2.3rem, 11vw, 3.2rem);
+    }
+
+    .home-hero__lead {
+        margin-bottom: 1rem;
+        font-size: 0.98rem;
+    }
+
+    .turntable-3d {
+        transform: perspective(900px) rotateX(9deg) rotateY(-8deg) translateZ(18px);
+    }
+}
+
+@media (max-width: 576px) {
+    .home-hero__title {
+        font-size: 1.2rem;
+    }
+
+    .home-hero__deck {
+        width: min(88vw, 360px);
+    }
+
+    .home-hero__btn {
+        width: 100%;
+    }
+
+    .home-hero__actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .navbar-brand-text {
+        font-size: 1.05rem;
+    }
+
+    /* Evita overflow di gruppi pulsanti nelle schede album/artista */
+    .card-body .btn,
+    .card-footer .btn {
+        margin-bottom: 0.25rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .turntable-3d,
+    .home-hero__library {
+        animation: none;
+    }
 }

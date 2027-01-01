@@ -1,49 +1,53 @@
 {% extends 'base.html' %}
+{% load static %}
 
-{% block head_title %}{{ block.super }} - HOMEPAGE{% endblock head_title %}
+{% block head_title %}{{ block.super }} - Home{% endblock head_title %}
 
-{% block content %}
+{% block breadcrumb_section %}{% endblock breadcrumb_section %}
 
-    {% if not user.is_authenticated %}
-    <div class="alert alert-info alert-dismissible fade show" role="alert">
-        <h5 class="alert-heading"><i class="bi bi-info-circle"></i> Benvenuto in dPteca!</h5>
-        <p class="mb-2">Accedi per accedere a tutte le funzionalità e gestire la tua collezione musicale.</p>
-        <hr>
-        <div class="d-flex gap-2">
-            <a href="{% url 'login' %}" class="btn btn-primary btn-sm">
-                <i class="bi bi-box-arrow-in-right"></i> Accedi
-            </a>
-            <a href="{% url 'registrazione_view' %}" class="btn btn-outline-secondary btn-sm">
-                <i class="bi bi-person-plus"></i> Registrati
-            </a>
-        </div>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+{% block full_bleed %}
+<section class="home-hero" aria-label="Presentazione dPteca">
+    <div class="home-hero__library" aria-hidden="true">
+        <img
+            class="home-hero__library-img"
+            src="{% static 'img/vinyl-shelves-bg.jpg' %}"
+            alt=""
+            width="1280"
+            height="720"
+            decoding="async">
     </div>
-    {% endif %}
- 
-    {% for artista in lista_artisti %}  
-        <div class="card my-1">
-            <div class="card-header my-0">
-                <h5>Artista/Gruppo: <a class="mx-1" href="{{ artista.get_absolute_url }}"><strong>{{ artista.nome_artista }}</strong></a></h5> 
-            </div>
-            <div class="card-body">
-                <div class="row">
-                    <div class="col-12 col-md-3">
-                        {% if artista.foto_artista.name %}
-                            <img src="{{ artista.foto_artista.url }}" class="img-fluid" alt="{{ artista.nome_artista }}">  
-                        {% else %}
-                            <div class="text-muted">Nessuna foto</div>
-                        {% endif %}
-                    </div>
-                    <div class="col-12 col-md-9"> 
-                        <P>{{ artista.profilo }}</P>
-                    </div>
-                </div>
-            </div>
-            <div class="card-footer">
-            </div>
-        
-        </div>
-    {% endfor %}
 
-{% endblock content %}
+    <div class="home-hero__stage">
+        <div class="home-hero__copy">
+            <p class="home-hero__brand">dPteca</p>
+            <h1 class="home-hero__title">La tua libreria di vinili</h1>
+            <p class="home-hero__lead">
+                Catalogo di artisti, album e brani da ascoltare.
+            </p>
+            <div class="home-hero__actions">
+                {% if user.is_authenticated %}
+                <a class="home-hero__btn home-hero__btn--primary" href="{% url 'artista_list' %}">Sfoglia artisti</a>
+                <a class="home-hero__btn home-hero__btn--ghost" href="{% url 'album_list' %}">Vedi album</a>
+                {% else %}
+                <a class="home-hero__btn home-hero__btn--primary" href="{% url 'login' %}">Accedi</a>
+                <a class="home-hero__btn home-hero__btn--ghost" href="{% url 'artista_list' %}">Sfoglia artisti</a>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="home-hero__deck" aria-hidden="true">
+            <div class="turntable-3d">
+                <img
+                    class="turntable-3d__img"
+                    src="{% static 'img/turntable-3d.png' %}"
+                    alt=""
+                    width="820"
+                    height="406"
+                    decoding="async">
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock full_bleed %}
+
+{% block content %}{% endblock content %}
